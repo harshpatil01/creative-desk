@@ -78,3 +78,30 @@ test("Only accept matching image headers and extensions", () => {
     false,
   );
 });
+
+import { samples, review, report } from "../docs/review.mjs";
+test("Sample shows a pass, wrong dimensions and excess bytes", () => {
+  assert.deepEqual(
+    review(docs[0], samples()).map((r) => r.actions),
+    [[], ["Resize to 300×250 px"], ["Reduce by 36,000 bytes"]],
+  );
+});
+test("Rebooking changes which file passes", () => {
+  assert.deepEqual(
+    review(docs[2], samples()).map((r) => r.actions.length),
+    [1, 0, 1],
+  );
+});
+test("Handoff reflects placement and labels synthetic data", () => {
+  const csv = report(docs[2], samples(), true);
+  assert.equal(csv.split("\r\n").length, 4);
+  assert.match(csv, /"Sample".*"Half page".*"300×600"/);
+});
+test("Quotes and formula-like filenames stay inside a text field", () => {
+  const csv = report(
+    docs[0],
+    [{ ...samples()[0], name: '=1,"x"\n.png' }],
+    false,
+  );
+  assert.ok(csv.includes(`"Local","'=1,""x"" .png"`));
+});
