@@ -1,4 +1,5 @@
-import { docs, lookup, check, matchesHeader } from "./specs.mjs";
+import { samples, review, report } from "./review.mjs";
+import { docs, lookup, matchesHeader } from "./specs.mjs";
 const el = (id) => document.getElementById(id);
 function node(tag, text) {
   const n = document.createElement(tag);
@@ -12,7 +13,7 @@ function button(title, fn) {
   return n;
 }
 const images = docs.filter((d) => d.type === "image");
-let uploads = [],
+let uploads = samples(),
   generation = 0;
 for (const doc of docs) {
   const entry = node("details", "");
@@ -65,6 +66,7 @@ function run() {
             el("placement").value = images.find((s) => s.size === d.size).id;
             render();
             el("placement").focus();
+            el("check").scrollIntoView();
           },
         ),
       );
@@ -89,17 +91,91 @@ el("form").onsubmit = (e) => {
   e.preventDefault();
   run();
 };
+let selected = 0,
+  sample = true,
+  busy = false;
+const booked = () => images.find((d) => d.id === el("placement").value);
+function preview(file) {
+  const box = el("proof");
+  box.replaceChildren();
+  el("caption").textContent = file ? file.name : "";
+  if (!file?.width) {
+    box.textContent = file
+      ? "Preview unavailable"
+      : busy
+        ? "Checking files…"
+        : "Drop images here";
+    return;
+  }
+  const art = node("div", "");
+  art.className = "art";
+  art.style.aspectRatio = file.width + "/" + file.height;
+  art.style.width =
+    "min(100%, " + Math.min(450, (270 * file.width) / file.height) + "px)";
+  if (sample) {
+    art.classList.add("orbit", "v" + file.variant);
+    const rings = node("div", "");
+    rings.className = "rings";
+    for (let i = 0; i < 13; i++) {
+      const ring = node("i", "");
+      ring.style.transform = "rotate(" + i * 10 + "deg)";
+      rings.append(ring);
+    }
+    art.append(
+      rings,
+      node("b", "Orbit"),
+      node("span", "Sound in motion"),
+      node("strong", "Explore ↗"),
+    );
+  } else {
+    const img = new Image();
+    img.alt = "Selected creative";
+    img.src = file.url;
+    art.append(img);
+  }
+  box.append(art);
+  el("caption").textContent =
+    file.width + " × " + file.height + " px  /  " + file.name;
+}
 function render() {
-  const spec = images.find((d) => d.id === el("placement").value);
-  el("spec").replaceChildren(spec.answer + " ", source(spec));
+  const spec = booked();
+  el("spec").replaceChildren(
+    spec.size + " px · JPG or PNG · " + spec.limit + " KB max ",
+    source(spec),
+  );
+  const rows = review(spec, uploads);
+  const failed = rows.filter((r) => r.actions.length).length;
+  el("batch").textContent = sample ? "Sample batch" : "Your files";
+  el("summary").textContent = busy
+    ? "Checking files…"
+    : !rows.length
+      ? "No files selected"
+      : rows.length -
+        failed +
+        " passed · " +
+        failed +
+        " need" +
+        (failed === 1 ? "s" : "") +
+        " changes";
+  el("notice").textContent = sample
+    ? "Illustrative previews and sample file sizes."
+    : "Basic checks only. Review artwork and tracking separately.";
+  el("clear").hidden = !busy && !rows.length;
+  el("download").disabled = busy || !rows.length;
+  el("sample").hidden = sample && spec === images[0] && selected === 0;
   const list = el("checks");
   list.replaceChildren();
-  el("clear").hidden = !uploads.length;
-  for (const file of uploads) {
-    const issues = check(spec, file);
-    const row = node("div", "");
-    row.className = issues.length ? "fail" : "pass";
-    row.append(
+  rows.forEach(({ file, actions }, i) => {
+    const row = button("", () => {
+      selected = i;
+      preview(file);
+      for (const b of list.children) b.setAttribute("aria-pressed", b === row);
+      el("sample").hidden = sample && spec === images[0] && selected === 0;
+    });
+    row.className = actions.length ? "fail" : "pass";
+    row.setAttribute("aria-pressed", selected === i);
+    const detail = node("div", "");
+    detail.append(
       node("strong", file.name),
       node(
         "div",
@@ -107,29 +183,67 @@ function render() {
           file.size.toLocaleString("en-US") +
           " bytes",
       ),
-      node("div", issues.join(" · ") || "Passed basic file checks"),
     );
+    if (actions.length) detail.append(node("em", actions.join(" · ")));
+    row.append(detail, node("b", actions.length ? "Fix" : "Pass"));
     list.append(row);
-  }
+  });
+  preview(uploads[selected]);
 }
+function reset(useSample = false) {
+  generation++;
+  for (const file of uploads) if (file.url) URL.revokeObjectURL(file.url);
+  sample = useSample;
+  if (sample) el("placement").selectedIndex = 0;
+  uploads = sample ? samples() : [];
+  busy = false;
+  selected = 0;
+  el("error").textContent = "";
+  render();
+}
+el("sample").onclick = () => reset(true);
+el("clear").onclick = () => reset();
 el("placement").onchange = render;
 el("choose").onclick = () => el("files").click();
-el("clear").onclick = () => {
-  generation++;
-  uploads = [];
-  render();
+el("download").onclick = () => {
+  const link = node("a", "");
+  const blob = new Blob(["\uFEFF", report(booked(), uploads, sample)], {
+    type: "text/csv;charset=utf-8",
+  });
+  link.href = URL.createObjectURL(blob);
+  link.download =
+    (sample ? "sample-" : "") + "preflight-" + booked().id + ".csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
-el("files").onchange = async () => {
-  const batch = [...el("files").files];
+el("files").onchange = () => {
+  load([...el("files").files]);
   el("files").value = "";
+};
+const desk = el("check");
+desk.ondragover = (e) => {
+  e.preventDefault();
+  desk.classList.add("drag");
+};
+desk.ondragleave = (e) => {
+  if (!desk.contains(e.relatedTarget)) desk.classList.remove("drag");
+};
+desk.ondrop = (e) => {
+  e.preventDefault();
+  desk.classList.remove("drag");
+  load([...e.dataTransfer.files]);
+};
+async function load(batch) {
   if (!batch.length) return;
-  const token = ++generation;
-  uploads = [];
-  render();
   if (batch.length > 10 || batch.some((f) => f.size > 10000000)) {
-    el("checks").textContent = "Choose up to 10 files, at most 10 MB each.";
+    el("error").textContent =
+      "Batch unchanged. Choose up to 10 files, at most 10 MB each.";
     return;
   }
+  reset();
+  busy = true;
+  render();
+  const token = generation;
   for (const f of batch) {
     const item = { name: f.name, size: f.size, type: f.type };
     if (["image/jpeg", "image/png"].includes(f.type)) {
@@ -148,9 +262,12 @@ el("files").onchange = async () => {
       }
     }
     if (token !== generation) return;
+    if (item.width) item.url = URL.createObjectURL(f);
     uploads.push(item);
     render();
   }
-};
+  busy = false;
+  render();
+}
 run();
 render();

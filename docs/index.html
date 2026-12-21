@@ -7,115 +7,95 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; connect-src 'none'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>Creative Desk · Ad operations handbook</title>
-    <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.mjs"></script>
+    <title>Creative Desk · Display ad preflight</title>
+    <link rel="stylesheet" href="style.css?v=2" />
+    <script type="module" src="app.mjs?v=2"></script>
   </head>
   <body>
     <header>
-      <strong><span>◩</span> Creative Desk</strong>
-      <nav><a href="#check">File check</a><a href="#library">Handbook</a></nav>
+      <nav>
+        <strong
+          ><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M0 0h19v5H5v14H0zm30 30H11v-5h14V11h5z"
+            />
+            <circle fill="#ff613b" cx="15" cy="15" r="6" /></svg
+          >Creative Desk</strong
+        >
+        <a href="#check">File review</a><a href="#library">Handbook</a>
+      </nav>
     </header>
     <main>
-      <section class="hero">
-        <div>
-          <small>Ad operations · Fictional publisher</small>
-          <h1>
-            Is this creative<br />
-            <em>ready to run?</em>
-          </h1>
-          <p>
-            Look up a placement, check the source and test your files against
-            the same rules.
-          </p>
+      <section id="check">
+        <div class="line intro">
+          <div>
+            <small>Ad operations / Display</small>
+            <h1>Creative preflight</h1>
+            <p>Check dimensions, format and file size before handoff.</p>
+          </div>
+          <div class="actions">
+            <button id="sample">Load sample</button>
+            <button class="primary" id="choose">Choose files ↑</button>
+            <input
+              id="files"
+              type="file"
+              accept="image/jpeg,image/png"
+              multiple
+              hidden
+            />
+          </div>
         </div>
-        <svg viewBox="0 0 360 218" aria-hidden="true">
-          <ellipse cx="176" cy="197" rx="150" ry="12" fill="#143a40" />
-          <g
-            stroke="#122d35"
-            stroke-width="4"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          >
-            <rect
-              x="14"
-              y="24"
-              width="268"
-              height="159"
-              rx="12"
-              fill="#faf6e9"
-            />
-            <path d="M15 50h266" />
-            <path d="M32 38h1m11 0h1m11 0h1" stroke-width="6" />
-            <rect x="31" y="65" width="148" height="102" fill="#ffb45c" />
-            <circle cx="128" cy="98" r="20" fill="#fff4ba" />
-            <path d="M31 146l55-51 49 45 21-18 23 19v26H31Z" fill="#ee7552" />
-            <path d="M194 76h64m-64 17h47m-47 17h61m-61 17h28" />
-            <g transform="rotate(8 275 106)">
-              <rect
-                x="236"
-                y="30"
-                width="93"
-                height="167"
-                rx="16"
-                fill="#b9d1ff"
-              />
-              <path d="M270 41h24m-26 144h28" />
-              <rect x="245" y="56" width="75" height="115" fill="#fdf7df" />
-            </g>
-            <circle cx="238" cy="144" r="42" fill="#b9f4b1" />
-            <path d="M218 144l15 14 26-30" fill="none" stroke-width="9" />
-            <path
-              d="M309 2q0 17 18 18-18 1-18 18-1-17-18-18 17-1 18-18"
-              fill="#ffe59c"
-            />
-          </g>
-        </svg>
+        <div class="desk">
+          <div class="line toolbar">
+            <label
+              >Booked placement
+              <select id="placement"></select
+            ></label>
+            <div id="spec"></div>
+          </div>
+          <div class="grid">
+            <div class="stage">
+              <div id="proof"></div>
+              <div id="caption"></div>
+            </div>
+            <div class="queue">
+              <div class="line">
+                <h2 id="batch"></h2>
+                <button class="link" id="clear">Clear files</button>
+              </div>
+              <div id="summary" role="status"></div>
+              <div id="checks"></div>
+              <div class="line bottom">
+                <span id="notice"></span
+                ><button id="download">Export CSV ↓</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p id="error" role="alert"></p>
+        <p class="hint">
+          Choose or drop up to 10 JPG or PNG files here (10 MB each). Files stay
+          in this tab. The publisher rules are fictional.
+        </p>
       </section>
-      <section class="lookup">
+      <section id="library">
+        <small>Reference / 15 entries</small>
+        <h2>Publisher handbook</h2>
         <form id="form">
           <input
             id="query"
-            maxlength="160"
-            aria-label="Ask the handbook"
             type="search"
-            value="What's the file limit for a 300×600 HTML5 ad?"
-          /><button>Look up ↗</button>
+            aria-label="Ask the handbook"
+            maxlength="160"
+            placeholder="Search a size or procedure"
+            value="300×250"
+          /><button class="primary">Look up</button>
         </form>
         <div id="examples"></div>
-      </section>
-      <div class="grid">
-        <section class="panel">
-          <div class="line">
-            <h2>Handbook results</h2>
-            <small>15 entries</small>
-          </div>
-          <div id="results" aria-live="polite"></div>
-        </section>
-        <section class="panel" id="check">
-          <h2>Check image files</h2>
-          <label>Booked placement<select id="placement"></select></label>
-          <p id="spec"></p>
-          <button id="choose">Choose JPG or PNG files</button
-          ><input
-            id="files"
-            type="file"
-            accept="image/jpeg,image/png"
-            multiple
-            hidden
-          />
-          <p>Up to 10 files, 10 MB each. Files stay in this tab.</p>
-          <div id="checks" aria-live="polite"></div>
-          <button id="clear" class="link" hidden>Clear files</button>
-        </section>
-      </div>
-      <section id="library">
-        <small>Source library · Edition 01</small>
-        <h2>Publisher handbook</h2>
-        <p>
-          All limits and procedures are invented for this demo. Use the actual
-          publisher’s specifications for a live booking.
-        </p>
+        <div id="results" aria-live="polite"></div>
+        <h3>All source entries</h3>
+        <p>Use the actual publisher’s specifications for a live booking.</p>
         <div id="entries"></div>
       </section>
       <footer>

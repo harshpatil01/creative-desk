@@ -1,6 +1,6 @@
 # Creative Desk
 
-Look up a display ad specification, open the supporting handbook entry and check creative files before handoff.
+Check display banners against a booked placement, preview each creative and export a CSV listing the fixes needed before handoff.
 
 **Personal learning prototype · AI-assisted development · Fictional publisher data**
 
@@ -8,7 +8,15 @@ A campaign coordinator may receive several banners with similar filenames. Creat
 
 [Open Creative Desk](https://harshpatil01.github.io/creative-desk/)
 
-## Try the demo locally
+## Try it in 30 seconds
+
+1. Open the sample batch. For **Medium rectangle**, the first file passes. The second needs resizing and the third exceeds the limit by 36,000 bytes.
+2. Select the second file and change the booking to **Half page**. Its 300×600 dimensions now match. The other two files need resizing.
+3. Choose **Export CSV** for a handoff list, or follow **Source D02** to see the rule behind the checks.
+
+The sample uses fictional metadata and illustrative artwork. To check actual images, choose or drop a batch to replace the sample. Images stay in the browser. The CSV includes filenames, so review it before sharing.
+
+## Run locally
 
 From the repository root, run the following command with Python 3.
 
@@ -27,6 +35,7 @@ Open [the local demo](http://127.0.0.1:4228/).
 The fictional handbook covers five placements in two formats plus five operational procedures. All examples and limits are invented for this exercise. Confirm actual requirements with the publisher.
 
 - `docs/specs.mjs` normalises queries, matches sizes and keywords, and supplies the same limits to the lookup and checker.
+- `docs/review.mjs` turns validation results into corrections and exports the selected booking, file details and decisions as CSV.
 - `docs/app.mjs` links results to their sources and checks up to ten JPG or PNG files locally. The browser checks file headers, extensions, media types, byte counts and decoded dimensions. One KB means 1,000 bytes.
 - `docs/index.html` and `docs/style.css` provide the interface. No build step, API key or file upload to a server is required.
 
@@ -38,7 +47,7 @@ Run the tests with Node.js 20 or newer.
 node --test tests/*.mjs
 ```
 
-The 33 tests cover handbook matches, unsupported queries, ambiguous formats and image rules. In Chrome, a 300×250 PNG passed the medium rectangle check and failed the half page check.
+The 37 tests cover handbook matches, unsupported queries, ambiguous formats, image rules, sample rechecks and CSV output. In Chrome, a 300×250 PNG passed the medium rectangle check and failed the half page check.
 
 Keyword matching can miss unfamiliar wording or return a related entry that only answers part of a question. There is no generative AI. HTML5 packages are reference-only. Basic image checks cannot confirm tracking, content approval or publisher acceptance. Files over 10 MB are excluded from processing.
 
