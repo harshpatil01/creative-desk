@@ -1,5 +1,7 @@
 # Creative Desk
 
+**Creative Validation & Publisher Specifications**
+
 Check display banners against a booked placement, preview each creative and export a CSV listing the fixes needed before handoff.
 
 **Personal learning prototype · AI-assisted development · Fictional publisher data**
